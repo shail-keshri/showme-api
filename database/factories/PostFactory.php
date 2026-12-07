@@ -18,7 +18,9 @@ class PostFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'user_id' => \App\Models\User::factory(),
+            'caption' => fake()->sentence(12),
+            'image_path' => 'posts/' . fake()->uuid() . '.jpg',
         ];
     }
 }
