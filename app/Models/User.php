@@ -2,29 +2,66 @@
 
 namespace App\Models;
 
-use Database\Factories\PostFactory;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
-class Post extends Model
+class User extends Authenticatable
 {
-    /** @use HasFactory<PostFactory> */
-    use HasFactory;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
 
     protected $fillable = [
-        'caption',
-        'image_path',
+        'name',
+        'username',
+        'bio',
+        'avatar',
+        'email',
+        'password',
     ];
 
-    public function user(): BelongsTo
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
     {
-        return $this->belongsTo(User::class);
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
     }
 
-    public function likedBy(): BelongsToMany
+    public function posts(): HasMany
     {
-        return $this->belongsToMany(User::class, 'likes')->withTimestamps();
+        return $this->hasMany(Post::class);
+    }
+
+    // People I follow
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follows', 'follower_id', 'following_id')
+            ->withTimestamps();
+    }
+
+    // People who follow me
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follows', 'following_id', 'follower_id')
+            ->withTimestamps();
+    }
+
+    public function likedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'likes')->withTimestamps();
+    }
+
+    public function isFollowing(User $user): bool
+    {
+        return $this->following()->whereKey($user->id)->exists();
     }
 }
